@@ -1,0 +1,30 @@
+@using System.Globalization
+@using StudentAssistant.Web.Application.Rag.Models
+
+<section class="sources" aria-label="Hentede undervisningskilder">
+    <h3>Hentede undervisningskilder <span class="count">@Sources.Count</span></h3>
+    @if (Sources.Count == 0)
+    {
+        <p class="muted">Ingen kilder sendt til modellen.</p>
+    }
+    @for (int index = 0; index < Sources.Count; index++)
+    {
+        RetrievedSource source = Sources[index];
+        int sourceNumber = index + 1;
+        <details>
+            <summary><span>[@sourceNumber] @source.Chunk.Section</span><span class="score">cosine @source.Similarity.ToString("0.000", CultureInfo.InvariantCulture)</span></summary>
+            <p class="muted source-meta">@source.Chunk.FileName · @source.Chunk.ChunkId · @source.Chunk.Topic</p>
+            @if (source.Chunk.References.Length > 0)
+            {
+                <p class="muted source-meta">@source.Chunk.References</p>
+            }
+            <pre class="source-text">@source.Chunk.Text</pre>
+        </details>
+    }
+    <p class="muted footnote">Cosine similarity måler vektorlighed, ikke sandhed. Kontrollér svarets henvisninger mod de viste uddrag.</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public List<RetrievedSource> Sources { get; set; } = new();
+}

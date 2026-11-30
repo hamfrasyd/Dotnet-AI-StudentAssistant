@@ -1,0 +1,5 @@
+# Python 3.11 eller 3.12 anbefales. Intervaller fra den eksisterende version.
+requests>=2.32,<3
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+matplotlib>=3.8,<4

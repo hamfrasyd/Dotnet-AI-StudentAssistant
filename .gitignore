@@ -1,0 +1,12 @@
+# .NET build outputs
+**/bin/
+**/obj/
+.vs/
+*.user
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Målte forsøgsresultater i ml/experiment/results må gerne afleveres.
+
+.fake

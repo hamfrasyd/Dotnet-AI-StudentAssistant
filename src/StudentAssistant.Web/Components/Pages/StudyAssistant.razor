@@ -1,0 +1,82 @@
+@page "/"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using System.Globalization
+@using StudentAssistant.Web.Application.Rag.Models
+
+<PageTitle>StudentAssistant – LLM for Developers</PageTitle>
+<header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">SA</span><div><strong>StudentAssistant</strong><small>LLM for Developers</small></div></div>
+    <span class="local-label"><span class="status-dot"></span> Lokal Ollama</span>
+</header>
+<main class="shell">
+    <section class="intro">
+        <div class="eyebrow">STUDIEASSISTENT · RAG</div>
+        <h1>Forstå undervisningen.</h1>
+        <p>Stil et fagligt spørgsmål, få et lokalt genereret svar og undersøg de hentede undervisningskilder.</p>
+    </section>
+    <div class="workspace">
+        <aside class="panel settings">
+            <h2>Knowledge base</h2>
+            <div class="model-info"><span>Chatmodel</span><strong>@OllamaSettings.Value.ChatModel</strong><span>Embedding-model</span><strong>@OllamaSettings.Value.EmbeddingModel</strong></div>
+            <div class="separator"></div>
+            <label class="toggle"><input type="checkbox" @bind="_isRagEnabled" disabled="@_isBusy" /> Aktivér RAG</label>
+            <label for="topic">Undervisningsemne</label>
+            <select id="topic" @bind="_selectedFile" disabled="@AreRetrievalControlsDisabled">
+                <option value="">Alle emner</option>
+                @foreach (string fileName in _fileNames)
+                {
+                    <option value="@fileName">@GetTopicLabel(fileName)</option>
+                }
+            </select>
+            <div class="range-label"><label for="threshold">Minimum cosine similarity</label><strong>@_minimumSimilarity.ToString("0.00", CultureInfo.InvariantCulture)</strong></div>
+            <input id="threshold" type="range" min="-1" max="1" step="0.05" @bind="_minimumSimilarity" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" disabled="@AreRetrievalControlsDisabled" />
+            <p class="muted footnote">Foreløbig grænse. Afprøv den på kendte og ukendte spørgsmål.</p>
+            <div class="stats"><span>Top-k <b>@RagSettings.Value.TopK</b></span><span>Filer <b>@_fileNames.Count</b></span></div>
+            <div class="separator"></div>
+            <button type="button" class="secondary" disabled="@_isBusy" @onclick="CheckModelsAsync">Kontrollér Ollama og modeller</button>
+            <button type="button" class="secondary" disabled="@_isBusy" @onclick="ReloadKnowledgeAsync">Genindlæs knowledge base</button>
+            @if (_notice is not null)
+            {
+                <p class="notice" role="status">@_notice</p>
+            }
+        </aside>
+        <div class="main-column">
+            <section class="panel question-panel">
+                <h2>Stil et spørgsmål</h2>
+                <label for="question" class="muted">Spørg om et begreb, en metode eller en sammenligning fra undervisningen.</label>
+                <textarea id="question" rows="4" maxlength="1500" @bind="_question" @bind:event="oninput" disabled="@_isBusy" placeholder="Hvordan adskiller pakke 1, 2 og 3 sig i RAG-undervisningen?"></textarea>
+                <div class="question-actions"><span class="muted footnote">@_question.Length / 1500 tegn</span><button type="button" class="primary" disabled="@_isBusy" @onclick="AskAsync">@(_isBusy ? "Arbejder …" : "Spørg")</button></div>
+                @if (_isRagEnabled is false)
+                {
+                    <p class="warning">Uden RAG: svaret kontrolleres ikke mod undervisningsmaterialet.</p>
+                }
+                @if (_error is not null)
+                {
+                    <p class="error" role="alert">@_error</p>
+                }
+                @if (_isBusy)
+                {
+                    <p class="muted" role="status">@_busyMessage</p>
+                }
+            </section>
+            @if (_response is not null)
+            {
+                <section class="panel answer-panel" aria-live="polite">
+                    <div class="answer-heading"><h2>Svar</h2><span class="mode">@(_response.IsRagEnabled ? "Med RAG" : "Uden RAG")</span></div>
+                    <p class="muted question-summary">@_response.Question</p>
+                    @if (_response.IsRagEnabled is false)
+                    {
+                        <p class="warning">Svaret er ikke kontrolleret mod undervisningsmaterialet.</p>
+                    }
+                    <div class="markdown">@RenderAnswer(_response.Answer)</div>
+                    <RetrievedSources Sources="_response.Sources" />
+                </section>
+            }
+            else if (_isBusy is false)
+            {
+                <section class="panel empty"><span class="eyebrow">SVAR OG KILDER</span><h2>Start med et fagligt spørgsmål</h2><p class="muted">Her vises svaret og de uddrag, der blev sendt til den lokale model.</p></section>
+            }
+        </div>
+    </div>
+</main>
+<footer class="shell footer">Lokal svargenerering · Ingen cloud-fallback · Kilder skal vurderes kritisk.</footer>
