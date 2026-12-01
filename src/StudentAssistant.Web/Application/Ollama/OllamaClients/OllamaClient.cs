@@ -33,36 +33,31 @@ public sealed class OllamaClient : IOllamaClient
     {
         using (HttpClient httpClient = _httpClientFactory.CreateClient(ClientName))
         {
-            using (HttpRequestMessage request = new (HttpMethod.Get, "api/tags"))
+            using (HttpRequestMessage request = new(HttpMethod.Get, "api/tags"))
             {
-                ModelListResponse response = await SendAsync<ModelListResponse>(httpClient, request, cancellationToken);
-                EnsureInstalled(response.Models, _settings.ChatModel);
+                ModelListResponse response = await SendRequestAsync<ModelListResponse>(httpClient, request, cancellationToken);
+                ValidateInstalledModel(response.Models, _settings.ChatModel);
 
                 if (requireEmbeddings)
                 {
-                    EnsureInstalled(response.Models, _settings.EmbeddingModel);
+                    ValidateInstalledModel(response.Models, _settings.EmbeddingModel);
                 }
             }
         }
     }
 
     /// <summary>Ensures that a model is installed.</summary>
-    private static void EnsureInstalled(List<InstalledModel> installedModels, string settingsModelName)
+    private static void ValidateInstalledModel(List<InstalledModel> installedModels, string settingsModelName)
     {
-        InstalledModel? installedModel = installedModels.FirstOrDefault(installedModel => 
-                                                                            installedModel.Name == settingsModelName 
-                                                                        ||  installedModel.Name == settingsModelName + ":latest" 
-                                                                        ||  installedModel.Model == settingsModelName 
-                                                                        ||  installedModel.Model == settingsModelName + ":latest");
+        string latestModelName = settingsModelName + ":latest";
+        InstalledModel? installedModel = installedModels.FirstOrDefault(model => model.Name == settingsModelName || model.Name == latestModelName || model.Model == settingsModelName || model.Model == latestModelName);
 
         if (installedModel is null)
         {
             throw new OllamaException($"Modellen {settingsModelName} mangler. Kør: ollama pull {settingsModelName}");
         }
 
-        bool remoteModelIsNotSet = string.IsNullOrWhiteSpace(installedModel.RemoteModel);
-        bool remoteHostIsNotSet = string.IsNullOrWhiteSpace(installedModel.RemoteHost);
-        bool isLocalModel = remoteModelIsNotSet && remoteHostIsNotSet;
+        bool isLocalModel = string.IsNullOrWhiteSpace(installedModel.RemoteModel) && string.IsNullOrWhiteSpace(installedModel.RemoteHost);
 
         if (isLocalModel is false)
         {
@@ -84,17 +79,16 @@ public sealed class OllamaClient : IOllamaClient
                 int batchLength = Math.Min(_settings.EmbeddingBatchSize, texts.Count - start);
                 List<string> batch = texts.GetRange(start, batchLength);
 
-                EmbeddingRequest payload = new EmbeddingRequest()
-                { 
+                EmbeddingRequest payload = new()
+                {
                     Model = _settings.EmbeddingModel,
                     Input = batch,
-                    Truncate = false 
+                    Truncate = false
                 };
 
-                using (HttpRequestMessage request = new (HttpMethod.Post, "api/embed") { Content = JsonContent.Create(payload) })
+                using (HttpRequestMessage request = new(HttpMethod.Post, "api/embed") { Content = JsonContent.Create(payload) })
                 {
-                    // Send til Embeddings modellen.
-                    EmbeddingResponse response = await SendAsync<EmbeddingResponse>(httpClient, request, cancellationToken);
+                    EmbeddingResponse response = await SendRequestAsync<EmbeddingResponse>(httpClient, request, cancellationToken);
 
                     if (response.Embeddings.Count != batchLength)
                     {
@@ -112,8 +106,7 @@ public sealed class OllamaClient : IOllamaClient
     /// <inheritdoc />
     public async Task<string> ChatAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken = default)
     {
-        // Setup chat request payload.
-        ChatRequest payload = new ChatRequest()
+        ChatRequest payload = new()
         {
             Model = _settings.ChatModel,
             Stream = false,
@@ -130,15 +123,14 @@ public sealed class OllamaClient : IOllamaClient
             }
         };
 
-        // Send chat request payload til Ollama API.
         using (HttpClient httpClient = _httpClientFactory.CreateClient(ClientName))
         {
-            using (HttpRequestMessage request = new (HttpMethod.Post, "api/chat") { Content = JsonContent.Create(payload) })
+            using (HttpRequestMessage request = new(HttpMethod.Post, "api/chat") { Content = JsonContent.Create(payload) })
             {
-                // Send til Chat modellen.
-                ChatResponse response = await SendAsync<ChatResponse>(httpClient, request, cancellationToken);
+                ChatResponse response = await SendRequestAsync<ChatResponse>(httpClient, request, cancellationToken);
 
                 string? answer = response.Message?.Content;
+
                 if (string.IsNullOrWhiteSpace(answer))
                 {
                     throw new OllamaException("Den lokale model returnerede et tomt svar.");
@@ -154,7 +146,7 @@ public sealed class OllamaClient : IOllamaClient
     /// <summary>Sends a request to the Ollama API and returns the response.</summary>
     /// <typeparam name="T">The type of the response to return. E.g. ModelListResponse, EmbeddingResponse or ChatResponse</typeparam>
     /// <returns>The response from the Ollama API.</returns>
-    private static async Task<T> SendAsync<T>(HttpClient httpClient, HttpRequestMessage request, CancellationToken cancellationToken) where T : class
+    private static async Task<T> SendRequestAsync<T>(HttpClient httpClient, HttpRequestMessage request, CancellationToken cancellationToken) where T : class
     {
         try
         {
@@ -177,6 +169,7 @@ public sealed class OllamaClient : IOllamaClient
                 }
 
                 T? parsedResponse = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+
                 if (parsedResponse is null)
                 {
                     throw new OllamaException("Ollama returnerede et tomt JSON-svar.");

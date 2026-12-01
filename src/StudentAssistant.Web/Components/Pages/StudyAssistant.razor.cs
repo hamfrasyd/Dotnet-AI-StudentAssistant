@@ -13,7 +13,7 @@ namespace StudentAssistant.Web.Components.Pages;
 /// <summary>UI-tilstand og hændelser. Retrieval og promptlogik ligger uden for komponenten.</summary>
 public partial class StudyAssistant : ComponentBase
 {
-    [Inject] private AskQuestionHandler QuestionHandler { get; set; } = default!;
+    [Inject] private AskQuestionHandler AskQuestionHandler { get; set; } = default!;
     [Inject] private IKnowledgeRetrievalService KnowledgeRetrievalService { get; set; } = default!;
     [Inject] private IOllamaClient OllamaClient { get; set; } = default!;
     [Inject] private IOptions<OllamaSettings> OllamaSettings { get; set; } = default!;
@@ -22,7 +22,7 @@ public partial class StudyAssistant : ComponentBase
     private string _question = string.Empty;
     private string _selectedFile = string.Empty;
     private bool _isRagEnabled = true;
-    private double _minimumSimilarity;
+    private double _similarityThreshold;
     private bool _isBusy;
     private string _busyMessage = string.Empty;
     private string? _error;
@@ -44,7 +44,7 @@ public partial class StudyAssistant : ComponentBase
 
     protected override void OnInitialized()
     {
-        _minimumSimilarity = RagSettings.Value.MinSimilarity;
+        _similarityThreshold = RagSettings.Value.MinSimilarity;
         RefreshFileNames();
     }
 
@@ -88,9 +88,10 @@ public partial class StudyAssistant : ComponentBase
                 Question = _question,
                 IsRagEnabled = _isRagEnabled,
                 SelectedFileName = _selectedFile.Length == 0 ? null : _selectedFile,
-                MinimumSimilarity = _minimumSimilarity
+                SimilarityThreshold = _similarityThreshold
             };
-            _response = await QuestionHandler.ExecuteAsync(request);
+
+            _response = await AskQuestionHandler.ExecuteAsync(request);
         }
         catch (Exception error) when (error is OllamaException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -132,7 +133,7 @@ public partial class StudyAssistant : ComponentBase
 
         try
         {
-            await KnowledgeRetrievalService.ResetAsync();
+            await KnowledgeRetrievalService.ResetVectorStoreAsync();
             _response = null;
             RefreshFileNames();
             _notice = "Indekset genopbygges ved næste RAG-spørgsmål.";

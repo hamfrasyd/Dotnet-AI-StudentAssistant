@@ -17,16 +17,13 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
     }
 
     /// <inheritdoc />
-    public List<DocumentChunk> Split(string markdown, string fileName)
+    public List<Chunk> ChunkText(string markdown, string fileName)
     {
-        // Får filnavnet uden udvidelsen.
         string fileStem = Path.GetFileNameWithoutExtension(fileName);
 
-        // Læser markdown-filen i sections.
-        List<MarkdownSection> sections = ReadSections(markdown, fileStem);
+        List<MarkdownSection> sections = ExtractMarkdownSections(markdown, fileStem);
 
-        // Opretter chunks.
-        List<DocumentChunk> chunks = new List<DocumentChunk>();
+        List<Chunk> chunks = new List<Chunk>();
         int chunkNumber = 0;
 
         // Iterer gennem sections og opretter chunks.
@@ -35,17 +32,14 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
             // Får kildelinjerne, som faktisk står i afsnittet. Ingen opfundne slidehenvisninger.
             string references = string.Join(" | ", section.Body.Split('\n').Where(line => Regex.IsMatch(line, @"^\s*\*?Kilder?:", RegexOptions.IgnoreCase)).Select(line => line.Trim()));
 
-            // Chunker afsnittet.
-            List<string> pieces = SplitLongSection(section.Body);
+            List<string> sectionChunks = ChunkSection(section.Body);
 
-            // Iterer gennem pieces og opretter chunks.
-            foreach (string piece in pieces)
+            foreach (string chunkText in sectionChunks)
             {
-                // Opretter chunk.
                 chunkNumber++;
-                DocumentChunk chunk = new DocumentChunk
+                Chunk chunk = new Chunk()
                 {
-                    Text = piece,
+                    Text = chunkText,
                     FileName = fileName,
                     Topic = section.Topic,
                     Section = section.Title,
@@ -53,7 +47,6 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
                     References = references
                 };
 
-                // Tilføjer chunk til listen.
                 chunks.Add(chunk);
             }
         }
@@ -61,51 +54,40 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
         return chunks;
     }
 
-    /// <summary>Reads the sections from the markdown.</summary>
-    private static List<MarkdownSection> ReadSections(string markdown, string fallbackTopic)
+    /// <summary>Extracts Markdown sections while preserving the heading hierarchy and fenced code.</summary>
+    private static List<MarkdownSection> ExtractMarkdownSections(string markdown, string fallbackTopic)
     {
         // SortedDictionary bevarer overskriftshierarkiet, ikke bare den seneste overskrift.
         SortedDictionary<int, string> headings = new SortedDictionary<int, string>();
         List<MarkdownSection> sections = new List<MarkdownSection>();
         List<string> bodyLines = new();
         string? activeFence = null;
-        // Normaliserer markdown-filen.
-        // Vi erstatter \r\n med \n og \r med \n.
-        // Dette gør, at vi kan bruge \n til at skille linjerne i markdown-filen.
+
         string normalizedMarkdown = markdown.Replace("\r\n", "\n").Replace('\r', '\n');
 
-        // Iterer gennem linjerne i markdown-filen.
         foreach (string line in normalizedMarkdown.Split('\n'))
         {
-            // Får match for fence.
             // fence er f.eks. ``` eller ~~~.
             Match fenceMatch = Regex.Match(line, @"^\s*(`{3,}|~{3,})(.*)$");
 
-            // Hvis fence match er success, tilføjer vi linjen til bodyLines.
             if (fenceMatch.Success)
             {
-                // Får fence.
                 string fence = fenceMatch.Groups[1].Value;
 
-                // Hvis activeFence er null, tilføjer vi fence til activeFence.
                 if (activeFence is null)
                 {
                     activeFence = fence;
                 }
-                // Hvis activeFence ikke er null, sjekker vi om fence lukker activeFence.
-                // Hvis det gør, sætter vi activeFence til null.
                 else
                 {
-                    // Tjekker om fence lukker activeFence.
                     bool closesFence = fence[0] == activeFence[0] && fence.Length >= activeFence.Length && string.IsNullOrWhiteSpace(fenceMatch.Groups[2].Value);
 
-                    // Hvis det gør, sætter vi activeFence til null.
                     if (closesFence)
                     {
                         activeFence = null;
                     }
                 }
-                // Tilføjer linjen til bodyLines.
+
                 bodyLines.Add(line);
                 continue;
             }
@@ -124,6 +106,7 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
                 {
                     headings.Remove(obsoleteLevel);
                 }
+
                 headings[level] = headingMatch.Groups[2].Value.TrimEnd('#', ' ');
             }
             else
@@ -131,6 +114,7 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
                 bodyLines.Add(line);
             }
         }
+
         AddSection(sections, headings, bodyLines, fallbackTopic);
 
         return sections;
@@ -148,13 +132,14 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
             MarkdownSection section = new(topic, sectionTitle.Length > 0 ? sectionTitle : topic, body);
             sections.Add(section);
         }
+
         bodyLines.Clear();
     }
 
     /// <summary>Splits a long section into chunks.</summary>
-    private List<string> SplitLongSection(string text)
+    private List<string> ChunkSection(string text)
     {
-        List<string> pieces = new();
+        List<string> sectionChunks = new List<string>();
         int start = 0;
 
         while (start < text.Length)
@@ -185,21 +170,23 @@ public sealed partial class MarkdownChunker : IMarkdownChunker
                     }
                 }
             }
+            // [start..end] er en C# range operator, der skærer strengen fra start til end (eksklusiv end).
+            string chunkText = text[start..end].Trim();
 
-            string piece = text[start..end].Trim();
-
-            if (piece.Length > 0)
+            if (chunkText.Length > 0)
             {
-                pieces.Add(piece);
+                sectionChunks.Add(chunkText);
             }
 
             if (end == text.Length)
             {
                 break;
             }
+
+            // Overlap bevarer kontekst mellem tilstødende chunks.
             start = end - _settings.ChunkOverlap;
         }
 
-        return pieces;
+        return sectionChunks;
     }
 }

@@ -4,8 +4,8 @@ namespace StudentAssistant.Web.Application.Rag.Models;
 public sealed class EmbeddedChunk
 {
     /// <summary>The chunk.</summary>
-    public required DocumentChunk Chunk { get; init; }
+    public required Chunk Chunk { get; init; }
 
-    /// <summary>The vector of the chunk.</summary>
-    public required double[] Vector { get; init; }
+    /// <summary>The normalized embedding of the chunk.</summary>
+    public required double[] Embedding { get; init; }
 }

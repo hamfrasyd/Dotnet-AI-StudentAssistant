@@ -1,7 +1,7 @@
 namespace StudentAssistant.Web.Application.Rag.Models;
 
 /// <summary>A text chunk with academic context and traceability to the teaching notes.</summary>
-public sealed class DocumentChunk
+public sealed class Chunk
 {
     /// <summary>The text of the chunk.</summary>
     public string Text { get; init; } = string.Empty;

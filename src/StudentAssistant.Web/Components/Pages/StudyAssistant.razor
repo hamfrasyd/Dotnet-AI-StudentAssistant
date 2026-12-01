@@ -28,8 +28,8 @@
                     <option value="@fileName">@GetTopicLabel(fileName)</option>
                 }
             </select>
-            <div class="range-label"><label for="threshold">Minimum cosine similarity</label><strong>@_minimumSimilarity.ToString("0.00", CultureInfo.InvariantCulture)</strong></div>
-            <input id="threshold" type="range" min="-1" max="1" step="0.05" @bind="_minimumSimilarity" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" disabled="@AreRetrievalControlsDisabled" />
+            <div class="range-label"><label for="threshold">Minimum cosine similarity</label><strong>@_similarityThreshold.ToString("0.00", CultureInfo.InvariantCulture)</strong></div>
+            <input id="threshold" type="range" min="-1" max="1" step="0.05" @bind="_similarityThreshold" @bind:event="oninput" @bind:culture="CultureInfo.InvariantCulture" disabled="@AreRetrievalControlsDisabled" />
             <p class="muted footnote">Foreløbig grænse. Afprøv den på kendte og ukendte spørgsmål.</p>
             <div class="stats"><span>Top-k <b>@RagSettings.Value.TopK</b></span><span>Filer <b>@_fileNames.Count</b></span></div>
             <div class="separator"></div>
@@ -64,12 +64,8 @@
                 <section class="panel answer-panel" aria-live="polite">
                     <div class="answer-heading"><h2>Svar</h2><span class="mode">@(_response.IsRagEnabled ? "Med RAG" : "Uden RAG")</span></div>
                     <p class="muted question-summary">@_response.Question</p>
-                    @if (_response.IsRagEnabled is false)
-                    {
-                        <p class="warning">Svaret er ikke kontrolleret mod undervisningsmaterialet.</p>
-                    }
                     <div class="markdown">@RenderAnswer(_response.Answer)</div>
-                    <RetrievedSources Sources="_response.Sources" />
+                    <RetrievedChunks Chunks="_response.RetrievedChunks" />
                 </section>
             }
             else if (_isBusy is false)

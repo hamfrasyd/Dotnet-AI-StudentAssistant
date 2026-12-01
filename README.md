@@ -67,13 +67,13 @@ For at stoppe webapplikationen, tryk `Ctrl+C` i terminalen. Ollama kan fortsat k
 cd ml
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m experiment.compare
+.\.venv\Scripts\python.exe -m experiment.run_experiment
 ```
 
 For at inkludere den valgfrie LLM-baseline uden RAG (samme prompt, tomt referencefelt):
 
 ```powershell
-.\.venv\Scripts\python.exe -m experiment.compare --baseline
+.\.venv\Scripts\python.exe -m experiment.run_experiment --baseline
 ```
 
 **macOS/Linux:**
@@ -82,10 +82,10 @@ For at inkludere den valgfrie LLM-baseline uden RAG (samme prompt, tomt referenc
 cd ml
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt
-./.venv/bin/python -m experiment.compare
+./.venv/bin/python -m experiment.run_experiment
 ```
 
-Med baseline: `./.venv/bin/python -m experiment.compare --baseline`.
+Med baseline: `./.venv/bin/python -m experiment.run_experiment --baseline`.
 
 Kommandoen skal køres fra `ml/`, så Python finder pakken `experiment`. Venv skal ikke aktiveres, når den specifikke Python-executable bruges. I PyCharm/VS Code: vælg Python-interpreter i `ml/.venv` og working directory `ml/`.
 
@@ -105,16 +105,16 @@ StudentAssistant/
 │       │   ├── Pages/                # Blazor UI + code-behind
 │       │   └── Shared/               # visning af hentede kilder
 │       ├── Application/
-│       │   ├── Handlers/             # use case, interface, request/response
+│       │   ├── Handlers/             # use case, request/response
 │       │   ├── ErrorHandling/        # OllamaException
 │       │   ├── Ollama/
 │       │   │   ├── OllamaClients/    # interface og HTTP-klient
-│       │   │   └── Contracts/
+│       │   │   └── DTOs/
 │       │   │       ├── Chats/        # chat request/response og DTO'er
 │       │   │       ├── Embeddings/   # embedding request/response
 │       │   │       └── Models/       # model discovery-kontrakter
 │       │   ├── Rag/
-│       │   │   ├── RagModels/        # fælles chunk, embedding og score
+│       │   │   ├── Models/        # fælles chunk, embedding og score
 │       │   │   ├── Knowledge/        # repository og retrieval-service
 │       │   │   ├── Chunks/           # Markdown-aware chunking
 │       │   │   └── Vector/           # cosine similarity og søgning i RAM
@@ -126,20 +126,20 @@ StudentAssistant/
 └── ml/
     ├── requirements.txt
     └── experiment/
-        ├── compare.py                # koordinerer forsøgets fem trin
+        ├── run_experiment.py                # koordinerer forsøgets fem trin
         ├── config.py                 # egne modelindstillinger
         ├── dataset.py                # features, targets, adskillelse
         ├── linear_regression.py      # model fitting, MSE, prediction
-        ├── reference_rag.py          # referenceblokke, retrieval, LLM-prediction
+        ├── reference_rag.py          # referencechunks, retrieval, LLM-prediction
         ├── ollama_client.py           # lokal API-kommunikation
         ├── evaluation.py             # hold-out, AE, MAE, CSV, graf
-        ├── data/                     # 3 uændrede CSV-filer
+        ├── data/                     # 3 syntetiske CSV-filer
         └── results/                  # resultater fra faktisk lokal kørsel
 ```
 
 ### Interne modeller og eksterne kontrakter
 
-`DocumentChunk` er den fælles model for tekst og metadata. `EmbeddedChunk` består af en reference til chunket og en numerisk vektor; `RetrievedSource` består af samme chunk og en similarity-score. Der kopieres ikke metadata, og der anvendes ingen converter til identiske felter. Request og response for use casen forbliver separate. Ollamas JSON-kontrakter holdes for sig selv, med `DTO` i navnet på datamodeller som `ChatMessageDTO`; request/response beholder deres betydning. Dette er en bevidst forenkling af den tidligere boundary-model-regel.
+`Chunk` er den fælles model for tekst og metadata. `EmbeddedChunk` består af en reference til chunket og en numerisk vektor; `RetrievedChunk` består af samme chunk og en similarity-score. Der kopieres ikke metadata, og der anvendes ingen converter til identiske felter. Request og response for use casen forbliver separate. Ollamas JSON-kontrakter holdes for sig selv, med `DTO` i navnet på datamodeller som `ChatMessageDTO`; request/response beholder deres betydning. Dette er en bevidst forenkling af den tidligere boundary-model-regel.
 
 ### Kommunikation og dataflow
 
@@ -152,8 +152,8 @@ flowchart TD
   R --> C[C# OllamaClient]
   A --> C
   C <-->|Lokal HTTP / JSON| O[Ollama chat og embeddings]
-  P[Python compare.py] --> T[OLS-træning og prediction]
-  P --> F[ReferenceIndex]
+  P[Python run_experiment.py] --> T[OLS-træning og prediction]
+  P --> F[VectorStore]
   D[training.csv] --> T
   D --> F
   F --> L[Python OllamaClient]
@@ -163,7 +163,7 @@ flowchart TD
   H[test_targets.csv] --> E
 ```
 
-C# bruger Blazor Interactive Server, .NET 10, HttpClient og System.Text.Json. Der er intet særskilt REST API til brugergrænsefladen og ingen Python-service. Interfaces anvendes ved dependency injection: `IAskQuestionHandler`, `IOllamaClient`, `IKnowledgeRetrievalService`, `IKnowledgeRepository` og `IMarkdownChunker`. `Program.cs` delegerer registreringen til `Configuration/StudentAssistantServiceRegistration.cs`. Hjælpeklasser som cosine similarity og den søgbare vektorsamling behøver ikke interfaces. Det fælles in-memory undervisningsindeks gemmer kun chunks og embeddings, ikke brugernes spørgsmål. UI-tilstand ligger i den enkelte Blazor-forbindelse.
+C# bruger Blazor Interactive Server, .NET 10, HttpClient og System.Text.Json. Der er intet særskilt REST API til brugergrænsefladen og ingen Python-service. Interfaces anvendes ved dependency injection: `IOllamaClient`, `IKnowledgeRetrievalService`, `IKnowledgeRepository` og `IMarkdownChunker`. `Program.cs` delegerer registreringen til `Configuration/DependencyInjection/`: `SettingsServiceRegistration.cs`, `OllamaServiceRegistration.cs` og `ApplicationServiceRegistration.cs`. Hjælpeklasser som cosine similarity og den søgbare vektorsamling behøver ikke interfaces. Det fælles in-memory undervisningsindeks gemmer kun chunks og embeddings, ikke brugernes spørgsmål. UI-tilstand ligger i den enkelte Blazor-forbindelse.
 
 Python bruger scikit-learn, NumPy, Requests og Matplotlib. Ingen Streamlit eller .NET-afhængighed. De to sprog har lidt overlappende API/retrieval-logik. Det er et bevidst kompromis: ingen ekstra service, ingen data-leakage gennem et fælles indeks, enkel afvikling og fagligt synlige beregninger.
 
@@ -175,9 +175,9 @@ C# bruger Markdig til Markdown-svar og HtmlSanitizer til at tillade en lille mæ
 
 1. `MarkdownKnowledgeRepository` læser de lokale `.md`-filer i `knowledge/` (uden netadgang).
 2. `MarkdownChunker` opdeler først efter overskrifter, uden at tolke `#` i fenced code som overskrifter. Lange afsnit opdeles derefter i 900 tegn med op til 120 tegn overlap.
-3. `DocumentChunk` gemmer filnavn, emne, overskrift, chunk-ID og eksplicitte kildelinjer fra samme sektion. Ingen slidehenvisninger opfindes.
+3. `Chunk` gemmer filnavn, emne, overskrift, chunk-ID og eksplicitte kildelinjer fra samme sektion. Ingen slidehenvisninger opfindes.
 4. `OllamaClient` kalder `POST /api/embed` i batches med `nomic-embed-text`.
-5. `InMemoryVectorSearch` gemmer L2-normaliserede embeddings i RAM. Ingen ekstern vektordatabase.
+5. `VectorStore` gemmer L2-normaliserede embeddings i RAM. Ingen ekstern vektordatabase.
 
 ### Question flow
 
@@ -243,31 +243,46 @@ På macOS/Linux: `export Ollama__ChatModel=qwen2.5:3b` og `export STUDENTASSISTA
 
 ## 6. ML-eksperiment: Lineær regression vs. lokal LLM + RAG
 
-De oprindelige fiktive leveringspriser er bevaret. Feature er afstand i km, target er leveringspris i DKK. `training.csv` indeholder 8 kendte observationer; `test_inputs.csv` indeholder 3 hold-out afstande (5, 9 og 15 km); `test_targets.csv` indeholder facit.
+Forsøget forudsiger **bruttoløn i DKK for nyuddannede softwareudviklere ud fra antal arbejdstimer**. Datasættet er syntetisk: vi antager en underliggende timeløn på 253 kr. med små fiktive variationer. Dette er ikke dokumenteret lønstatistik, og modellen tager ikke højde for skat, pension, overarbejde eller andre individuelle lønvilkår. Feature er `hours_worked`, target er `salary_dkk`. `training.csv` indeholder 8 observationer; `test_inputs.csv` indeholder tre hold-out timetal (8, 18 og 32); `test_targets.csv` indeholder syntetisk facit. Den antagne timeløn gives ikke til modellerne; de må selv udlede sammenhængen fra træningsobservationerne.
 
-**Fem trin i `compare.py`:**
+**Fem trin i `run_experiment.py`:**
 
-1. Indlæs træningsdata og hold-out inputs. Kontrollér, at afstandene ikke overlapper. Facit indlæses ikke.
+1. Indlæs træningsdata og hold-out inputs. Kontrollér, at arbejdstimerne ikke overlapper. Facit indlæses ikke.
 2. Træn lineær regression på træningsdata med `LinearRegression.fit()` i `linear_regression.py`. Vis coefficient, intercept og training MSE. Lav regressionens predictions på de tre inputs.
-3. Byg referenceindeks i `reference_rag.py` udelukkende ud fra `training.csv`. Fire blokke med to observationer hver, embeddings via Ollama, L2-normalisering og cosine similarity via NumPy. Top-k 3 vælges pr. forespørgsel.
+3. Byg referenceindeks i `reference_rag.py` udelukkende ud fra `training.csv`. Fire chunks med to observationer hver, embeddings via Ollama, L2-normalisering og cosine similarity via NumPy. Top-k 3 vælges pr. forespørgsel.
 4. Lad den lokale LLM forudsige de samme test-inputs fra de hentede referencer. LLM får ikke regressionens parametre, kode, predictions eller testfacit; ingen tools. Valgfri baseline uden referencekontekst. Ét ekstra forsøg ved forkert numerisk format; ingen opdigtede estimater.
 5. Først når predictions er gennemført, læses `test_targets.csv` i `evaluation.py`. Beregn absolut fejl og MAE for begge metoder (og baseline, hvis valgt). Gem resultattabel, retrieval-log og graf.
 
 Lineær regression er Supervised Learning og anvender Ordinary Least Squares (OLS) til Model Parameter Fitting: `y_hat = a*x + b`. OLS finder de parametre, der minimerer kvadrerede residualer, samme minimum som training MSE. Det er rigtig træning, men ikke et Gradient Descent-loop. RAG træner ikke LLM'ens vægte; den allerede trænede LLM får ny kontekst ved inference.
 
-Training MSE måler gennemsnittet af kvadrerede fejl på træningsdata (DKK²). Test-MAE måler gennemsnittet af absolutte fejl på hold-out inputs (DKK). Det er test-MAE, som sammenligner metoderne. Semantiske embeddings garanterer ikke numerisk nærhed, og OLS bruger alle træningsobservationer, mens LLM får tre af fire blokke. Diskutér disse forskelle.
+Training MSE måler gennemsnittet af kvadrerede fejl på træningsdata (DKK²). Test-MAE måler gennemsnittet af absolutte fejl på hold-out inputs (DKK). Det er test-MAE, som sammenligner metoderne. Semantiske embeddings garanterer ikke numerisk nærhed, og OLS bruger alle træningsobservationer, mens LLM får tre af fire chunks. Diskutér disse forskelle.
+
+### Trænings- og testdata
+
+| Træning: timer | Bruttoløn (DKK) |
+|---:|---:|
+| 5 | 1275 |
+| 10 | 2510 |
+| 15 | 3815 |
+| 20 | 5050 |
+| 25 | 6355 |
+| 30 | 7580 |
+| 35 | 8835 |
+| 40 | 10140 |
+
+Hold-out (syntetisk facit, ikke tilgængeligt under prediction): 8 timer / 2034 DKK, 18 timer / 4544 DKK og 32 timer / 8116 DKK. De små variationer sikrer, at forsøget ikke bare består af en perfekt multiplikationsopgave. Modellen er afgrænset til disse fiktive lønvilkår; tre testcases er ikke evidens for lønprognoser i virkeligheden.
 
 ### Outputfiler
 
 | Fil under `ml/experiment/results/` | Indhold |
 |---|---|
 | `results.csv` | Input, faktisk target, regression-prediction, LLM-prediction og absolut fejl, evt. baseline. |
-| `retrieval_log.json` | Modelindstillinger, systemprompt, hentede tekster, similarity scores, brugerprompts, rå svar, training summary og MAE. |
+| `retrieval_log.json` | Modelindstillinger, systemprompt, hentede tekster, similarity scores, brugerprompts, rå svar, training metrics og MAE. |
 | `regression_plot.png` | Træningsdata, regressionslinje og testfacit. |
 
 Output regenereres ved ny kørsel. Gem kopi af en tidligere måling, hvis I vil sammenligne runs. Kontrollér `status: complete` i loggen; ved afbrudt/ugyldig kørsel bliver status `incomplete`, og der er ingen fuld sammenligning. Ret problemet og gentag. Brug ikke en hypotetisk LLM-værdi i synopsen.
 
-Den rene OLS-del er kontrolleret i revisionsmiljøet efter migreringen (se afsnit 8): coefficient ca. 18,422619, intercept ca. 50,321429, training MSE ca. 2,608631 DKK², test-MAE ca. 1,009921 DKK. Dette er ikke resultater fra LLM-delen.
+Den rene OLS-del er kørt på det nye syntetiske datasæt: coefficient ca. 253,047619 DKK/time, intercept ca. 1,428571 DKK, training MSE ca. 343,452381 DKK² og test-MAE ca. 12,507937 DKK. Disse værdier er målt med scikit-learn, ikke LLM-resultater. Intercept er et matematisk estimat, ikke dokumentation for en faktisk grundløn.
 
 Diskutér, hvad resultaterne viser, om referencekonteksten var nyttig, og hvornår specialiserede ML-modeller er bedre. Tre cases er tilstrækkelige til den lille øvelse, ikke til generelle statistiske konklusioner.
 
@@ -281,9 +296,9 @@ Afgrænsning: ingen login, database, permanente samtaler, agenter, finetuning, e
 
 ## 8. Kontrolstatus og fejlfinding
 
-Migreringen er udført ud fra den seneste forenklede Python-version. Den godkendte arkitektur er realiseret i kildekoden. Python-modulerne er syntakskontrolleret, den rene regression er kørt på de oprindelige data, og forsøgets flow er kontrolleret med simulerede modelkald uden at gemme falske resultater i projektet. Der er ingen automatisk testpakke i leverancen. Alle originale noter og datasæt er verificeret uændret.
+Revisionen tager udgangspunkt i gruppens eksisterende .NET-repository og navngivningsprincipperne fra den seneste rene Python-version. C#-arkitektur, undervisningsnoter, 4T-systemprompt og modelindstillinger er bevaret. Python-modulerne er syntakskontrolleret, den rene regression er kørt på de nye syntetiske løndata, og forsøgets flow er kontrolleret med simulerede modelkald i en midlertidig mappe uden at gemme falske resultater i projektet. Ingen automatisk testpakke er tilføjet.
 
-**Begrænsning:** Revisionsmiljøet havde ikke .NET SDK eller Ollama og kunne ikke downloade SDK. Derfor er C#-projektet ikke kompileret eller kørt her, NuGet-restore er ikke verificeret, og hverken UI, RAG-kvalitet eller faktiske LLM-estimater er end-to-end-verificeret. Start med `dotnet restore` og `dotnet build` hos jer. Gennemfør derefter afsnit 4 og det fulde ML-eksperiment. Det er nødvendigt før aflevering.
+**Begrænsning:** Revisionsmiljøet havde ikke .NET SDK eller Ollama. Derfor er C#-projektet ikke kompileret eller kørt her, NuGet-restore er ikke verificeret, og hverken UI, RAG-kvalitet eller faktiske LLM-estimater er end-to-end-verificeret. Start med `dotnet restore` og `dotnet build` hos jer. Gennemfør derefter afsnit 4 og det fulde ML-eksperiment. Det er nødvendigt før aflevering.
 
 | Problem | Løsning |
 |---|---|

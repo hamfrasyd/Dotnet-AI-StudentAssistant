@@ -16,10 +16,11 @@ public sealed class KnowledgeRetrievalService : IKnowledgeRetrievalService
     private readonly IMarkdownChunker _chunker;
     private readonly IOllamaClient _ollamaClient;
     private readonly RagSettings _settings;
+
     /// <summary>Semaphore for ingestion lock.</summary>
     /// <remarks>SemaphoreSlim is used to ensure that only one ingestion process runs at a time.</remarks>
     private readonly SemaphoreSlim _ingestionLock = new(1, 1);
-    private InMemoryVectorSearch? _vectorSearch;
+    private VectorStore? _vectorStore;
 
     /// <summary>Initializes retrieval with document access, chunking, model access and settings.</summary>
     /// <param name="knowledgeRepository">The repository of knowledge documents.</param>
@@ -43,48 +44,40 @@ public sealed class KnowledgeRetrievalService : IKnowledgeRetrievalService
     }
 
     /// <inheritdoc />
-    public async Task<List<RetrievedSource>> SearchAsync(string question, string? fileName, double threshold, CancellationToken cancellationToken = default)
+    public async Task<List<RetrievedChunk>> RetrieveChunksAsync(string question, string? fileName, double similarityThreshold, CancellationToken cancellationToken = default)
     {
-        // Får vector search eller opretter den, hvis den ikke eksisterer.
-        InMemoryVectorSearch vectorSearch = await GetOrBuildVectorSearchAsync(cancellationToken);
+        VectorStore vectorStore = await GetOrBuildVectorStoreAsync(cancellationToken);
 
-        // Embedder spørgsmålet.
         List<double[]> queryEmbeddings = await _ollamaClient.EmbedAsync(new List<string> { question }, cancellationToken);
+        double[] queryEmbedding = queryEmbeddings[0];
 
-        // Søger efter relevante kilder.
-        List<RetrievedSource> sources = vectorSearch.Search(queryEmbeddings[0], fileName, _settings.TopK, threshold);
+        List<RetrievedChunk> retrievedChunks = vectorStore.RetrieveChunks(queryEmbedding, fileName, _settings.TopK, similarityThreshold);
 
-        return sources;
+        return retrievedChunks;
     }
 
-    /// <summary>Gets the vector search or builds it if it does not exist.</summary>
-    private async Task<InMemoryVectorSearch> GetOrBuildVectorSearchAsync(CancellationToken cancellationToken)
+    /// <summary>Builds the in-memory vector store on first use and reuses it until reset.</summary>
+    private async Task<VectorStore> GetOrBuildVectorStoreAsync(CancellationToken cancellationToken)
     {
         // Én ingestion ad gangen. Andre brugere kan aldrig se et halvt opbygget indeks.
         await _ingestionLock.WaitAsync(cancellationToken);
 
         try
         {
-            // Hvis vector search allerede eksisterer, returnerer den.
-            // Dette sikrer, at vi ikke opretter en ny vector search hver gang.
-            if (_vectorSearch is not null)
+            if (_vectorStore is not null)
             {
-                return _vectorSearch;
+                return _vectorStore;
             }
 
-            List<DocumentChunk> chunks = new List<DocumentChunk>();
+            List<Chunk> chunks = new();
 
-            // Iterer gennem alle markdown-filer i mappen og chunker dem i DocumentChunks.
             foreach (string fileName in _knowledgeRepository.GetFileNames())
             {
-                // Læser markdown-filen.
                 string markdown = await _knowledgeRepository.ReadAsync(fileName, cancellationToken);
 
-                // Chunker markdown-filen i DocumentChunks.
-                List<DocumentChunk> documentChunks = _chunker.Split(markdown, fileName);
+                List<Chunk> fileChunks = _chunker.ChunkText(markdown, fileName);
 
-                // Tilføjer DocumentChunks til listen.
-                chunks.AddRange(documentChunks);
+                chunks.AddRange(fileChunks);
             }
 
             if (chunks.Count == 0)
@@ -92,19 +85,15 @@ public sealed class KnowledgeRetrievalService : IKnowledgeRetrievalService
                 throw new InvalidOperationException("Ingen Markdown-filer med indhold i knowledge-mappen.");
             }
 
-            // Iterer gennem alle DocumentChunks og får embedding-teksterne.
             List<string> embeddingTexts = chunks.Select(chunk => chunk.GetEmbeddingText()).ToList();
 
-            // Embedder embedding-teksterne.
-            List<double[]> embeddings = await _ollamaClient.EmbedAsync(embeddingTexts, cancellationToken);
+            List<double[]> chunkEmbeddings = await _ollamaClient.EmbedAsync(embeddingTexts, cancellationToken);
 
-            // Opretter ny vector search.
-            InMemoryVectorSearch newVectorSearch = new(chunks, embeddings);
+            VectorStore newVectorStore = new(chunks, chunkEmbeddings);
 
-            // Tilføjer vector search til feltet.
-            _vectorSearch = newVectorSearch;
+            _vectorStore = newVectorStore;
 
-            return newVectorSearch;
+            return newVectorStore;
         }
         finally
         {
@@ -113,13 +102,13 @@ public sealed class KnowledgeRetrievalService : IKnowledgeRetrievalService
     }
 
     /// <inheritdoc />
-    public async Task ResetAsync(CancellationToken cancellationToken = default)
+    public async Task ResetVectorStoreAsync(CancellationToken cancellationToken = default)
     {
         await _ingestionLock.WaitAsync(cancellationToken);
 
         try
         {
-            _vectorSearch = null;
+            _vectorStore = null;
         }
         finally
         {

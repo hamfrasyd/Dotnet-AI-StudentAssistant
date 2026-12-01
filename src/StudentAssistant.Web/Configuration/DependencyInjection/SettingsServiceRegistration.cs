@@ -3,7 +3,7 @@ using StudentAssistant.Web.Configuration;
 namespace StudentAssistant.Web.Configuration.DependencyInjection;
 
 /// <summary>Registrerer og validerer Ollama- og RAG-indstillinger.</summary>
-public static class SetttingsServiceRegistration
+public static class SettingsServiceRegistration
 {
     /// <summary>Binder indstillingerne og kræver, at de er gyldige ved opstart.</summary>
     /// <param name="services">Applikationens services.</param>
@@ -16,7 +16,6 @@ public static class SetttingsServiceRegistration
         // Også værdier hvor nul er gyldigt (fx temperature) skal stå i konfigurationen.
         List<string> ollamaSettingNames = new()
         {
-            // nameof(..) laver en streng, der svarer til et feltnavn i klassen.
             nameof(OllamaSettings.BaseUrl),
             nameof(OllamaSettings.ChatModel),
             nameof(OllamaSettings.EmbeddingModel),

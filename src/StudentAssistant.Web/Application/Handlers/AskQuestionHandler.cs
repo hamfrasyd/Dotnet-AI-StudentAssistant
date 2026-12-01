@@ -5,7 +5,7 @@ using StudentAssistant.Web.Application.Rag.Models;
 
 namespace StudentAssistant.Web.Application.Handlers;
 
-/// <summary>Handles asking a question: finds sources, builds a prompt, and gets a local AI answer.</summary>
+/// <summary>Handles asking a question: retrieves chunks, builds a prompt, and gets a local AI answer.</summary>
 public class AskQuestionHandler
 {
     private readonly IKnowledgeRetrievalService _knowledgeRetrievalService;
@@ -20,10 +20,10 @@ public class AskQuestionHandler
         _ollamaClient = ollamaClient;
     }
 
-    /// <summary>Answers a question and returns any sources that were used.</summary>
+    /// <summary>Answers a question and returns any retrieved chunks that were used.</summary>
     /// <param name="request">The question and search settings.</param>
     /// <param name="cancellationToken">Lets the caller cancel the request.</param>
-    /// <returns>The answer and the sources that were found.</returns>
+    /// <returns>The answer and the retrieved chunks that were found.</returns>
     /// <exception cref="ArgumentException">Thrown when the question or similarity threshold is invalid.</exception>
     public async Task<AskQuestionResponse> ExecuteAsync(AskQuestionRequest request, CancellationToken cancellationToken = default)
     {
@@ -41,9 +41,9 @@ public class AskQuestionHandler
         }
 
         // 2. Tjek similarity threshold
-        bool isRealNumber = double.IsFinite(request.MinimumSimilarity);
-        bool isGreaterThanOrEqualToMinusOne = request.MinimumSimilarity >= -1;
-        bool isLessThanOrEqualToOne = request.MinimumSimilarity <= 1;
+        bool isRealNumber = double.IsFinite(request.SimilarityThreshold);
+        bool isGreaterThanOrEqualToMinusOne = request.SimilarityThreshold >= -1;
+        bool isLessThanOrEqualToOne = request.SimilarityThreshold <= 1;
 
         bool isValidRange = isRealNumber && isGreaterThanOrEqualToMinusOne && isLessThanOrEqualToOne;
         if (isValidRange is false)
@@ -53,14 +53,14 @@ public class AskQuestionHandler
 
         await _ollamaClient.VerifyLocalModelsAreInstalledAsync(request.IsRagEnabled, cancellationToken);
 
-        List<RetrievedSource> sources = new();
+        List<RetrievedChunk> retrievedChunks = new();
 
         // 3. Hvis RAG er slået til, søg efter kilder, eller returner no-answer hvis ingen kilder findes
         if (request.IsRagEnabled)
         {
-            sources = await _knowledgeRetrievalService.SearchAsync(question, request.SelectedFileName, request.MinimumSimilarity, cancellationToken);
+            retrievedChunks = await _knowledgeRetrievalService.RetrieveChunksAsync(question, request.SelectedFileName, request.SimilarityThreshold, cancellationToken);
 
-            if (sources.Count == 0)
+            if (retrievedChunks.Count == 0)
             {
                 // No-answer før chatkaldet. Uden relevante chunks må RAG ikke falde tilbage på fri modelviden.
                 AskQuestionResponse noAnswerResponse = new()
@@ -68,8 +68,7 @@ public class AskQuestionHandler
                     Question = question,
                     Answer = StudyAssistantPrompt.NoAnswer,
                     IsRagEnabled = true,
-                    IsMissingRelevantSources = true,
-                    Sources = sources
+                    RetrievedChunks = retrievedChunks
                 };
 
                 return noAnswerResponse;
@@ -78,16 +77,16 @@ public class AskQuestionHandler
 
         // 4. Byg prompten og hent svaret
         // Augmentation: det samme systemprompt anvendes i begge tilstande.
-        string userPrompt = StudyAssistantPrompt.BuildUserPrompt(question, sources);
+        string userPrompt = StudyAssistantPrompt.BuildUserPrompt(question, retrievedChunks);
 
         string answer = await _ollamaClient.ChatAsync(StudyAssistantPrompt.SystemPrompt, userPrompt, cancellationToken);
-        
+
         AskQuestionResponse response = new()
         {
             Question = question,
             Answer = answer,
             IsRagEnabled = request.IsRagEnabled,
-            Sources = sources
+            RetrievedChunks = retrievedChunks
         };
 
         return response;

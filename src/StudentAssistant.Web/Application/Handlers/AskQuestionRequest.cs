@@ -13,5 +13,5 @@ public class AskQuestionRequest
     public string? SelectedFileName { get; init; }
 
     /// <summary>How closely a source must match to be included (from -1 to 1).</summary>
-    public double MinimumSimilarity { get; init; }
+    public double SimilarityThreshold { get; init; }
 }

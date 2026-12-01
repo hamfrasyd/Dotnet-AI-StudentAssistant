@@ -6,7 +6,7 @@ using StudentAssistant.Web.Application.Rag.Knowledge.Services;
 namespace StudentAssistant.Web.Configuration.DependencyInjection;
 
 /// <summary>Registrerer vidensbase, chunking, retrieval og spørgsmålshåndtering.</summary>
-public static class ApplicaitonServiceRegistration
+public static class ApplicationServiceRegistration
 {
     /// <summary>Tilføjer applikationens services til DI-containeren.</summary>
     /// <param name="services">Applikationens services.</param>

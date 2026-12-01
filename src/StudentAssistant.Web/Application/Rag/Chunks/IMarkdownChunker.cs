@@ -9,5 +9,5 @@ public interface IMarkdownChunker
     /// <param name="markdown">The document's content.</param>
     /// <param name="fileName">The source document's filename.</param>
     /// <returns>Chunks with metadata and any source references.</returns>
-    List<DocumentChunk> Split(string markdown, string fileName);
+    List<Chunk> ChunkText(string markdown, string fileName);
 }

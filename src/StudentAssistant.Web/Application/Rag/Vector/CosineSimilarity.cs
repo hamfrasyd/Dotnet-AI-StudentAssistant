@@ -25,33 +25,33 @@ public static class CosineSimilarity
         }
 
         // Arrays anvendes her, fordi embeddings er numeriske vektorer med fast dimension.
-        double[] normalizedVector = new double[vector.Length];
+        double[] normalizedEmbedding = new double[vector.Length];
 
         for (int index = 0; index < vector.Length; index++)
         {
-            normalizedVector[index] = vector[index] / norm;
+            normalizedEmbedding[index] = vector[index] / norm;
         }
 
-        return normalizedVector;
+        return normalizedEmbedding;
     }
 
     /// <summary>Cosine(A,B) = A·B / (||A|| ||B||). For normalized vectors the denominator is 1.</summary>
-    /// <param name="normalizedDocument">Normalized document embedding.</param>
-    /// <param name="normalizedQuery">Normalized query embedding.</param>
+    /// <param name="normalizedChunkEmbedding">Normalized chunk embedding.</param>
+    /// <param name="normalizedQueryEmbedding">Normalized query embedding.</param>
     /// <returns>Cosine similarity between -1 and 1.</returns>
     /// <exception cref="InvalidOperationException">The vectors have different dimensions.</exception>
-    public static double Calculate(double[] normalizedDocument, double[] normalizedQuery)
+    public static double Calculate(double[] normalizedChunkEmbedding, double[] normalizedQueryEmbedding)
     {
-        if (normalizedDocument.Length != normalizedQuery.Length)
+        if (normalizedChunkEmbedding.Length != normalizedQueryEmbedding.Length)
         {
             throw new InvalidOperationException("Embeddings har forskellig dimension. Genindlæs knowledge base.");
         }
 
         double dotProduct = 0;
 
-        for (int index = 0; index < normalizedDocument.Length; index++)
+        for (int index = 0; index < normalizedChunkEmbedding.Length; index++)
         {
-            dotProduct += normalizedDocument[index] * normalizedQuery[index];
+            dotProduct += normalizedChunkEmbedding[index] * normalizedQueryEmbedding[index];
         }
 
         // Afrundingsfejl kan give værdier lige uden for [-1,1].
