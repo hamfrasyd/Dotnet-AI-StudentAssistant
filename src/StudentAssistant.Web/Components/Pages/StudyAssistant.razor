@@ -64,10 +64,6 @@
                 <section class="panel answer-panel" aria-live="polite">
                     <div class="answer-heading"><h2>Svar</h2><span class="mode">@(_response.IsRagEnabled ? "Med RAG" : "Uden RAG")</span></div>
                     <p class="muted question-summary">@_response.Question</p>
-                    @if (_response.IsRagEnabled is false)
-                    {
-                        <p class="warning">Svaret er ikke kontrolleret mod undervisningsmaterialet.</p>
-                    }
                     <div class="markdown">@RenderAnswer(_response.Answer)</div>
                     <RetrievedSources Sources="_response.Sources" />
                 </section>
