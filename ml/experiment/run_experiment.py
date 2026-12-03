@@ -45,7 +45,7 @@ def run_experiment(include_baseline: bool = False) -> None:
 
     try:
         # 1. Data: indlæs kendte træningsdata og hold-out inputs, men IKKE facit.
-        training_rows = read_csv("training.csv")
+        training_rows = read_csv("training_Known_observations.csv")
         test_inputs = load_test_inputs(training_rows)
 
         # 2. Traditionel ML: fit → lærte parametre → predictions på nye timetal.
@@ -58,7 +58,7 @@ def run_experiment(include_baseline: bool = False) -> None:
         print(f"Model: y = {training_metrics['coefficient']:.6f} * x + {training_metrics['intercept']:.6f}")
         print(f"Training MSE: {training_metrics['training_mse']:.6f} DKK²")
 
-        # 3. Ingestion: kun training.csv bruges i forsøgets egen vector store.
+        # 3. Ingestion: kun training_Known_observations.csv bruges i forsøgets egen vector store.
         ollama_client = OllamaClient()
         ollama_client.validate_installed_models()
         reference_vector_store = VectorStore(training_rows, ollama_client)

@@ -122,7 +122,7 @@ class VectorStore:
 def build_context(retrieved_chunks: list[RetrievedChunk]) -> str:
     """Nummerér kun de faktisk hentede referencechunks."""
     context = "\n\n".join(
-        f"[{chunk_number}] training.csv | {retrieved_chunk.chunk.chunk_id}\n{retrieved_chunk.chunk.get_embedding_text()}"
+        f"[{chunk_number}] training_Known_observations.csv | {retrieved_chunk.chunk.chunk_id}\n{retrieved_chunk.chunk.get_embedding_text()}"
         for chunk_number, retrieved_chunk in enumerate(retrieved_chunks, 1)
     )
 

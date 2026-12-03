@@ -154,13 +154,13 @@ flowchart TD
   C <-->|Lokal HTTP / JSON| O[Ollama chat og embeddings]
   P[Python run_experiment.py] --> T[OLS-træning og prediction]
   P --> F[VectorStore]
-  D[training.csv] --> T
+  D[training_Known_observations.csv] --> T
   D --> F
   F --> L[Python OllamaClient]
   L <-->|Lokal HTTP / JSON| O
   T --> E[Python evaluation.py]
   F --> E
-  H[test_targets.csv] --> E
+  H[test_targets_Hidden_until_evaluation.csv] --> E
 ```
 
 C# bruger Blazor Interactive Server, .NET 10, HttpClient og System.Text.Json. Der er intet særskilt REST API til brugergrænsefladen og ingen Python-service. Interfaces anvendes ved dependency injection: `IOllamaClient`, `IKnowledgeRetrievalService`, `IKnowledgeRepository` og `IMarkdownChunker`. `Program.cs` delegerer registreringen til `Configuration/DependencyInjection/`: `SettingsServiceRegistration.cs`, `OllamaServiceRegistration.cs` og `ApplicationServiceRegistration.cs`. Hjælpeklasser som cosine similarity og den søgbare vektorsamling behøver ikke interfaces. Det fælles in-memory undervisningsindeks gemmer kun chunks og embeddings, ikke brugernes spørgsmål. UI-tilstand ligger i den enkelte Blazor-forbindelse.
@@ -243,15 +243,15 @@ På macOS/Linux: `export Ollama__ChatModel=qwen2.5:3b` og `export STUDENTASSISTA
 
 ## 6. ML-eksperiment: Lineær regression vs. lokal LLM + RAG
 
-Forsøget forudsiger **bruttoløn i DKK for nyuddannede softwareudviklere ud fra antal arbejdstimer**. Datasættet er syntetisk: vi antager en underliggende timeløn på 253 kr. med små fiktive variationer. Dette er ikke dokumenteret lønstatistik, og modellen tager ikke højde for skat, pension, overarbejde eller andre individuelle lønvilkår. Feature er `hours_worked`, target er `salary_dkk`. `training.csv` indeholder 8 observationer; `test_inputs.csv` indeholder tre hold-out timetal (8, 18 og 32); `test_targets.csv` indeholder syntetisk facit. Den antagne timeløn gives ikke til modellerne; de må selv udlede sammenhængen fra træningsobservationerne.
+Forsøget forudsiger **bruttoløn i DKK for nyuddannede softwareudviklere ud fra antal arbejdstimer**. Datasættet er syntetisk: vi antager en underliggende timeløn på 253 kr. med små fiktive variationer. Dette er ikke dokumenteret lønstatistik, og modellen tager ikke højde for skat, pension, overarbejde eller andre individuelle lønvilkår. Feature er `hours_worked`, target er `salary_dkk`. `training_Known_observations.csv` indeholder 8 observationer; `test_inputs_Unknown_prediction_cases.csv` indeholder tre hold-out timetal (8, 18 og 32); `test_targets_Hidden_until_evaluation.csv` indeholder syntetisk facit. Den antagne timeløn gives ikke til modellerne; de må selv udlede sammenhængen fra træningsobservationerne.
 
 **Fem trin i `run_experiment.py`:**
 
 1. Indlæs træningsdata og hold-out inputs. Kontrollér, at arbejdstimerne ikke overlapper. Facit indlæses ikke.
 2. Træn lineær regression på træningsdata med `LinearRegression.fit()` i `linear_regression.py`. Vis coefficient, intercept og training MSE. Lav regressionens predictions på de tre inputs.
-3. Byg referenceindeks i `reference_rag.py` udelukkende ud fra `training.csv`. Fire chunks med to observationer hver, embeddings via Ollama, L2-normalisering og cosine similarity via NumPy. Top-k 3 vælges pr. forespørgsel.
+3. Byg referenceindeks i `reference_rag.py` udelukkende ud fra `training_Known_observations.csv`. Fire chunks med to observationer hver, embeddings via Ollama, L2-normalisering og cosine similarity via NumPy. Top-k 3 vælges pr. forespørgsel.
 4. Lad den lokale LLM forudsige de samme test-inputs fra de hentede referencer. LLM får ikke regressionens parametre, kode, predictions eller testfacit; ingen tools. Valgfri baseline uden referencekontekst. Ét ekstra forsøg ved forkert numerisk format; ingen opdigtede estimater.
-5. Først når predictions er gennemført, læses `test_targets.csv` i `evaluation.py`. Beregn absolut fejl og MAE for begge metoder (og baseline, hvis valgt). Gem resultattabel, retrieval-log og graf.
+5. Først når predictions er gennemført, læses `test_targets_Hidden_until_evaluation.csv` i `evaluation.py`. Beregn absolut fejl og MAE for begge metoder (og baseline, hvis valgt). Gem resultattabel, retrieval-log og graf.
 
 Lineær regression er Supervised Learning og anvender Ordinary Least Squares (OLS) til Model Parameter Fitting: `y_hat = a*x + b`. OLS finder de parametre, der minimerer kvadrerede residualer, samme minimum som training MSE. Det er rigtig træning, men ikke et Gradient Descent-loop. RAG træner ikke LLM'ens vægte; den allerede trænede LLM får ny kontekst ved inference.
 
