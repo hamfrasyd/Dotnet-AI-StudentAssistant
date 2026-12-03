@@ -33,7 +33,7 @@ def prepare_training_data(training_rows: list[dict[str, str]]) -> tuple[list[lis
 
 def load_test_inputs(training_rows: list[dict[str, str]]) -> list[float]:
     """Indlæs ukendte timetal, uden at læse testfacit."""
-    test_inputs = [float(row["hours_worked"]) for row in read_csv("test_inputs_Unknown_prediction_cases.csv")]
+    test_inputs = [float(row["hours_worked"]) for row in read_csv("test_inputs_UnknownPredictionCases.csv")]
     training_hours = {float(row["hours_worked"]) for row in training_rows}
     has_valid_test_inputs = bool(test_inputs) and len(set(test_inputs)) == len(test_inputs) and all(map(math.isfinite, test_inputs))
 
@@ -50,7 +50,7 @@ def load_test_inputs(training_rows: list[dict[str, str]]) -> list[float]:
 
 def load_test_targets(test_inputs: list[float]) -> dict[float, float]:
     """Læs først facit efter alle forudsigelser, og kontrollér sammenhængen."""
-    target_rows = read_csv("test_targets_Hidden_until_evaluation.csv")
+    target_rows = read_csv("test_targets_HiddenUntilEvaluation.csv")
     actual_salaries = {float(row["hours_worked"]): float(row["salary_dkk"]) for row in target_rows}
     has_matching_targets = len(actual_salaries) == len(target_rows) and set(actual_salaries) == set(test_inputs) and all(map(math.isfinite, actual_salaries.values()))
 
