@@ -1,0 +1,227 @@
+{
+  "model": "qwen2.5:7b",
+  "embedding_model": "nomic-embed-text",
+  "temperature": 0,
+  "context_window": 4096,
+  "top_k": 3,
+  "system_prompt": "Estimate the gross salary in DKK for a newly graduated software developer based on the number of hours worked.\n\nUse the supplied reference examples if available.\n\nDo not use external tools or execute code.\n\nReturn exactly one finite number representing the estimated salary in DKK. Use a decimal point if needed.",
+  "include_baseline": true,
+  "cases": [
+    {
+      "hours_worked": 8.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:04",
+          "text": "Hours worked: 35; gross salary: 10595 DKK.\nHours worked: 40; gross salary: 10035 DKK.",
+          "cosine_similarity": 0.7982208569491438
+        },
+        {
+          "chunk_id": "training:09",
+          "text": "Hours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.",
+          "cosine_similarity": 0.7885195668949019
+        },
+        {
+          "chunk_id": "training:01",
+          "text": "Hours worked: 5; gross salary: 870 DKK.\nHours worked: 10; gross salary: 2810 DKK.",
+          "cosine_similarity": 0.7847064717534027
+        }
+      ],
+      "rag": {
+        "prediction": 2245.0,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:04\nSalary examples | Data rows 7-8\nHours worked: 35; gross salary: 10595 DKK.\nHours worked: 40; gross salary: 10035 DKK.\n\n[2] training_data_KnownObservations.csv | training:09\nSalary examples | Data rows 17-18\nHours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.\n\n[3] training_data_KnownObservations.csv | training:01\nSalary examples | Data rows 1-2\nHours worked: 5; gross salary: 870 DKK.\nHours worked: 10; gross salary: 2810 DKK.\n\nHours worked: 8.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "2245.0"
+        ]
+      },
+      "baseline": {
+        "prediction": 16000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 8.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "16000.0"
+        ]
+      }
+    },
+    {
+      "hours_worked": 32.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:16",
+          "text": "Hours worked: 155; gross salary: 38465 DKK.\nHours worked: 160; gross salary: 42565 DKK.",
+          "cosine_similarity": 0.8097319941429608
+        },
+        {
+          "chunk_id": "training:12",
+          "text": "Hours worked: 115; gross salary: 30215 DKK.\nHours worked: 120; gross salary: 34455 DKK.",
+          "cosine_similarity": 0.7841073613638148
+        },
+        {
+          "chunk_id": "training:02",
+          "text": "Hours worked: 15; gross salary: 3710 DKK.\nHours worked: 20; gross salary: 4495 DKK.",
+          "cosine_similarity": 0.7788143100468432
+        }
+      ],
+      "rag": {
+        "prediction": 3275.0,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:16\nSalary examples | Data rows 31-32\nHours worked: 155; gross salary: 38465 DKK.\nHours worked: 160; gross salary: 42565 DKK.\n\n[2] training_data_KnownObservations.csv | training:12\nSalary examples | Data rows 23-24\nHours worked: 115; gross salary: 30215 DKK.\nHours worked: 120; gross salary: 34455 DKK.\n\n[3] training_data_KnownObservations.csv | training:02\nSalary examples | Data rows 3-4\nHours worked: 15; gross salary: 3710 DKK.\nHours worked: 20; gross salary: 4495 DKK.\n\nHours worked: 32.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "3275.0"
+        ]
+      },
+      "baseline": {
+        "prediction": 50000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 32.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "50000.0"
+        ]
+      }
+    },
+    {
+      "hours_worked": 58.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:06",
+          "text": "Hours worked: 55; gross salary: 16305 DKK.\nHours worked: 60; gross salary: 18380 DKK.",
+          "cosine_similarity": 0.8057294721315803
+        },
+        {
+          "chunk_id": "training:11",
+          "text": "Hours worked: 105; gross salary: 26805 DKK.\nHours worked: 110; gross salary: 28170 DKK.",
+          "cosine_similarity": 0.8045135508166956
+        },
+        {
+          "chunk_id": "training:05",
+          "text": "Hours worked: 45; gross salary: 11735 DKK.\nHours worked: 50; gross salary: 11890 DKK.",
+          "cosine_similarity": 0.8045003097556047
+        }
+      ],
+      "rag": {
+        "prediction": 13025.0,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:06\nSalary examples | Data rows 11-12\nHours worked: 55; gross salary: 16305 DKK.\nHours worked: 60; gross salary: 18380 DKK.\n\n[2] training_data_KnownObservations.csv | training:11\nSalary examples | Data rows 21-22\nHours worked: 105; gross salary: 26805 DKK.\nHours worked: 110; gross salary: 28170 DKK.\n\n[3] training_data_KnownObservations.csv | training:05\nSalary examples | Data rows 9-10\nHours worked: 45; gross salary: 11735 DKK.\nHours worked: 50; gross salary: 11890 DKK.\n\nHours worked: 58.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "13025.0"
+        ]
+      },
+      "baseline": {
+        "prediction": 55000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 58.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "55000.0"
+        ]
+      }
+    },
+    {
+      "hours_worked": 83.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:09",
+          "text": "Hours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.",
+          "cosine_similarity": 0.8299660196523525
+        },
+        {
+          "chunk_id": "training:08",
+          "text": "Hours worked: 75; gross salary: 19125 DKK.\nHours worked: 80; gross salary: 21360 DKK.",
+          "cosine_similarity": 0.8207528332950329
+        },
+        {
+          "chunk_id": "training:10",
+          "text": "Hours worked: 95; gross salary: 23525 DKK.\nHours worked: 100; gross salary: 24160 DKK.",
+          "cosine_similarity": 0.8127704192169825
+        }
+      ],
+      "rag": {
+        "prediction": 21342.5,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:09\nSalary examples | Data rows 17-18\nHours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.\n\n[2] training_data_KnownObservations.csv | training:08\nSalary examples | Data rows 15-16\nHours worked: 75; gross salary: 19125 DKK.\nHours worked: 80; gross salary: 21360 DKK.\n\n[3] training_data_KnownObservations.csv | training:10\nSalary examples | Data rows 19-20\nHours worked: 95; gross salary: 23525 DKK.\nHours worked: 100; gross salary: 24160 DKK.\n\nHours worked: 83.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "21342.5"
+        ]
+      },
+      "baseline": {
+        "prediction": 50000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 83.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "50000.0"
+        ]
+      }
+    },
+    {
+      "hours_worked": 108.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:11",
+          "text": "Hours worked: 105; gross salary: 26805 DKK.\nHours worked: 110; gross salary: 28170 DKK.",
+          "cosine_similarity": 0.8010753127128095
+        },
+        {
+          "chunk_id": "training:06",
+          "text": "Hours worked: 55; gross salary: 16305 DKK.\nHours worked: 60; gross salary: 18380 DKK.",
+          "cosine_similarity": 0.7972314839566791
+        },
+        {
+          "chunk_id": "training:10",
+          "text": "Hours worked: 95; gross salary: 23525 DKK.\nHours worked: 100; gross salary: 24160 DKK.",
+          "cosine_similarity": 0.7963458464731623
+        }
+      ],
+      "rag": {
+        "prediction": 27240.0,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:11\nSalary examples | Data rows 21-22\nHours worked: 105; gross salary: 26805 DKK.\nHours worked: 110; gross salary: 28170 DKK.\n\n[2] training_data_KnownObservations.csv | training:06\nSalary examples | Data rows 11-12\nHours worked: 55; gross salary: 16305 DKK.\nHours worked: 60; gross salary: 18380 DKK.\n\n[3] training_data_KnownObservations.csv | training:10\nSalary examples | Data rows 19-20\nHours worked: 95; gross salary: 23525 DKK.\nHours worked: 100; gross salary: 24160 DKK.\n\nHours worked: 108.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "27240.0"
+        ]
+      },
+      "baseline": {
+        "prediction": 54000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 108.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "54000.0"
+        ]
+      }
+    },
+    {
+      "hours_worked": 158.0,
+      "retrieved": [
+        {
+          "chunk_id": "training:09",
+          "text": "Hours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.",
+          "cosine_similarity": 0.8189169823665856
+        },
+        {
+          "chunk_id": "training:08",
+          "text": "Hours worked: 75; gross salary: 19125 DKK.\nHours worked: 80; gross salary: 21360 DKK.",
+          "cosine_similarity": 0.8096874150604363
+        },
+        {
+          "chunk_id": "training:15",
+          "text": "Hours worked: 145; gross salary: 36135 DKK.\nHours worked: 150; gross salary: 36240 DKK.",
+          "cosine_similarity": 0.8081563081126149
+        }
+      ],
+      "rag": {
+        "prediction": 37465.0,
+        "prompt": "Reference examples:\n[1] training_data_KnownObservations.csv | training:09\nSalary examples | Data rows 17-18\nHours worked: 85; gross salary: 21320 DKK.\nHours worked: 90; gross salary: 21365 DKK.\n\n[2] training_data_KnownObservations.csv | training:08\nSalary examples | Data rows 15-16\nHours worked: 75; gross salary: 19125 DKK.\nHours worked: 80; gross salary: 21360 DKK.\n\n[3] training_data_KnownObservations.csv | training:15\nSalary examples | Data rows 29-30\nHours worked: 145; gross salary: 36135 DKK.\nHours worked: 150; gross salary: 36240 DKK.\n\nHours worked: 158.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "37465.0"
+        ]
+      },
+      "baseline": {
+        "prediction": 50000.0,
+        "prompt": "Reference examples:\n\n\nHours worked: 158.0. Estimate gross salary in DKK.",
+        "raw_answers": [
+          "50000.0"
+        ]
+      }
+    }
+  ],
+  "status": "complete",
+  "training": {
+    "training_observations": 32,
+    "coefficient": 253.10520527859245,
+    "intercept": 263.1955645161215,
+    "training_mse": 1648568.2078789407
+  },
+  "mae_dkk": {
+    "regression": 1243.475623167153,
+    "llm_rag": 2771.25,
+    "llm_baseline": 26362.5
+  }
+}
